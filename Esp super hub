@@ -1,0 +1,331 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local localPlayer = Players.LocalPlayer
+local camera = workspace.CurrentCamera
+
+-- Variáveis globais para controle
+local espEnabled = false
+local espSkeletonEnabled = false
+local espNameEnabled = false
+local espBoxEnabled = false
+local espDistanceEnabled = false
+local espRenderOpacity = 1
+
+local aimlockEnabled = false
+local smoothAimEnabled = false
+local triggerbotEnabled = false
+
+local fovEnabled = false
+local fovRadius = 100
+
+-- Criar ScreenGui
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "BigMenuGui"
+screenGui.Parent = localPlayer:WaitForChild("PlayerGui")
+
+-- Menu principal (retângulo grande horizontal)
+local menuFrame = Instance.new("Frame")
+menuFrame.Size = UDim2.new(0.9, 0, 0.8, 0) -- 90% largura, 80% altura da tela
+menuFrame.Position = UDim2.new(0.05, 0, 0.1, 0) -- centralizado com margem
+menuFrame.BackgroundColor3 = Color3.fromRGB(20, 24, 30)
+menuFrame.BackgroundTransparency = 0.9
+menuFrame.BorderSizePixel = 0
+menuFrame.Parent = screenGui
+
+local UICornerMenu = Instance.new("UICorner")
+UICornerMenu.CornerRadius = UDim.new(0, 12)
+UICornerMenu.Parent = menuFrame-- Barra lateral esquerda rolável
+local sideBar = Instance.new("ScrollingFrame")
+sideBar.Size = UDim2.new(0, 150, 1, 0)
+sideBar.Position = UDim2.new(0, 0, 0, 0)
+sideBar.BackgroundColor3 = Color3.fromRGB(30, 35, 45)
+sideBar.CanvasSize = UDim2.new(0, 0, 2, 0)
+sideBar.ScrollBarThickness = 8
+sideBar.Parent = menuFrame
+
+local UICornerSideBar = Instance.new("UICorner")
+UICornerSideBar.CornerRadius = UDim.new(0, 12)
+UICornerSideBar.Parent = sideBar
+
+local sideBarLayout = Instance.new("UIListLayout")
+sideBarLayout.Padding = UDim.new(0, 10)
+sideBarLayout.Parent = sideBar-- Painel de conteúdo à direita rolável
+local contentPanel = Instance.new("ScrollingFrame")
+contentPanel.Size = UDim2.new(1, -150, 1, 0)
+contentPanel.Position = UDim2.new(0, 150, 0, 0)
+contentPanel.BackgroundColor3 = Color3.fromRGB(25, 28, 35)
+contentPanel.CanvasSize = UDim2.new(0, 0, 2, 0)
+contentPanel.ScrollBarThickness = 8
+contentPanel.Parent = menuFrame
+
+local UICornerContent = Instance.new("UICorner")
+UICornerContent.CornerRadius = UDim.new(0, 12)
+UICornerContent.Parent = contentPanel
+
+local contentLayout = Instance.new("UIListLayout")
+contentLayout.Padding = UDim.new(0, 10)
+contentLayout.Parent = contentPanel-- Botão ESP na barra lateral
+local espButton = Instance.new("TextButton")
+espButton.Size = UDim2.new(1, -20, 0, 50)
+espButton.BackgroundColor3 = Color3.fromRGB(40, 45, 60)
+espButton.Text = "ESP"
+espButton.Font = Enum.Font.GothamBold
+espButton.TextSize = 24
+espButton.TextColor3 = Color3.fromRGB(220, 220, 255)
+espButton.Parent = sideBar
+
+local espButtonCorner = Instance.new("UICorner")
+espButtonCorner.CornerRadius = UDim.new(0, 8)
+espButtonCorner.Parent = espButton
+
+-- Botão Aimbot na barra lateral
+local aimbotButton = Instance.new("TextButton")
+aimbotButton.Size = UDim2.new(1, -20, 0, 50)
+aimbotButton.BackgroundColor3 = Color3.fromRGB(40, 45, 60)
+aimbotButton.Text = "Aimbot"
+aimbotButton.Font = Enum.Font.GothamBold
+aimbotButton.TextSize = 24
+aimbotButton.TextColor3 = Color3.fromRGB(220, 220, 255)
+aimbotButton.Parent = sideBar
+
+local aimbotButtonCorner = Instance.new("UICorner")
+aimbotButtonCorner.CornerRadius = UDim.new(0, 8)
+aimbotButtonCorner.Parent = aimbotButtonsideBarLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+    sideBar.CanvasSize = UDim2.new(0, 0, 0, sideBarLayout.AbsoluteContentSize.Y + 10)
+end)
+
+contentLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+    contentPanel.CanvasSize = UDim2.new(0, 0, 0, contentLayout.AbsoluteContentSize.Y + 10)
+end)local function clearContent()
+    for _, child in pairs(contentPanel:GetChildren()) do
+        if not child:IsA("UIListLayout") and not child:IsA("UIPadding") then
+            child:Destroy()
+        end
+    end
+endlocal function createCheckbox(parent, position, text, initialState, onToggle)
+    local button = Instance.new("TextButton")
+    button.Size = UDim2.new(0, 200, 0, 30)
+    button.Position = position
+    button.BackgroundColor3 = Color3.fromRGB(50, 60, 80)
+    button.Font = Enum.Font.GothamSemibold
+    button.TextSize = 18
+    button.TextColor3 = Color3.fromRGB(230, 230, 255)
+    button.Text = (initialState and "[X] " or "[ ] ") .. text
+    button.Parent = parent
+
+    button.MouseButton1Click:Connect(function()
+        local newState = not initialState
+        initialState = newState
+        button.Text = (newState and "[X] " or "[ ] ") .. text
+        onToggle(newState)
+    end)
+
+    return button
+endlocal function showESPSettings()
+    clearContent()
+    local title = Instance.new("TextLabel")
+    title.Size = UDim2.new(1, -20, 0, 40)
+    title.BackgroundTransparency = 1
+    title.Text = "Configurações ESP"
+    title.Font = Enum.Font.GothamBold
+    title.TextSize = 28
+    title.TextColor3 = Color3.fromRGB(200, 220, 255)
+    title.TextXAlignment = Enum.TextXAlignment.Left
+    title.Parent = contentPanel
+
+    local yPos = 60
+
+    -- Skeleton ESP toggle
+    createCheckbox(contentPanel, UDim2.new(0, 10, 0, yPos), "Skeleton ESP", espSkeletonEnabled, function(state)
+        espSkeletonEnabled = state
+        print("Skeleton ESP:", state)
+        -- Ativar/desativar desenho do skeleton
+    end)
+    yPos = yPos + 40
+
+    -- Nome ESP toggle
+    createCheckbox(contentPanel, UDim2.new(0, 10, 0, yPos), "Nome ESP", espNameEnabled, function(state)
+        espNameEnabled = state
+        print("Nome ESP:", state)
+        -- Ativar/desativar nome
+    end)
+    yPos = yPos + 40
+
+    -- Caixa ESP toggle
+    createCheckbox(contentPanel, UDim2.new(0, 10, 0, yPos), "Caixa ESP", espBoxEnabled, function(state)
+        espBoxEnabled = state
+        print("Caixa ESP:", state)
+        -- Ativar/desativar box
+    end)
+    yPos = yPos + 40
+
+    -- Distância ESP toggle
+    createCheckbox(contentPanel, UDim2.new(0, 10, 0, yPos), "Distância ESP", espDistanceEnabled, function(state)
+        espDistanceEnabled = state
+        print("Distância ESP:", state)
+        -- Ativar/desativar distância
+    end)
+    yPos = yPos + 50
+
+    -- Slider para renderização do ESP
+    local function createSlider(parent, position, min, max, initialValue, onChange)
+        local sliderFrame = Instance.new("Frame")
+        sliderFrame.Size = UDim2.new(0, 250, 0, 40)
+        sliderFrame.Position = position
+        sliderFrame.BackgroundColor3 = Color3.fromRGB(40, 45, 60)
+        sliderFrame.Parent = parent
+
+        local UICornerSlider = Instance.new("UICorner")
+        UICornerSlider.CornerRadius = UDim.new(0, 8)
+        UICornerSlider.Parent = sliderFrame
+
+        local sliderBar = Instance.new("Frame")
+        sliderBar.Size = UDim2.new(1, -20, 0, 8)
+        sliderBar.Position = UDim2.new(0, 10, 0, 16)
+        sliderBar.BackgroundColor3 = Color3.fromRGB(70, 80, 110)
+        sliderBar.Parent = sliderFrame
+
+        local sliderFill = Instance.new("Frame")
+        sliderFill.Size = UDim2.new((initialValue - min) / (max - min), 0, 1, 0)
+        sliderFill.BackgroundColor3 = Color3.fromRGB(100, 150, 255)
+        sliderFill.Parent = sliderBar
+
+        local sliderButton = Instance.new("TextButton")
+        sliderButton.Size = UDim2.new(0, 20, 0, 20)
+        sliderButton.Position = UDim2.new(sliderFill.Size.X.Scale, 0, 0.5, -10)
+        sliderButton.BackgroundColor3 = Color3.fromRGB(150, 180, 255)
+        sliderButton.Text = ""
+        sliderButton.AutoButtonColor = false
+        sliderButton.Parent = sliderBar
+
+        local dragging = false
+
+        sliderButton.InputBegan:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.MouseButton1 then
+                dragging = true
+            end
+        end)
+
+        sliderButton.InputEnded:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.MouseButton1 then
+                dragging = false
+            end
+        end)
+
+        sliderBar.InputChanged:Connect(function(input)
+            if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+                local relativeX = math.clamp(input.Position.X - sliderBar.AbsolutePosition.X, 0, sliderBar.AbsoluteSize.X)
+                local scale = relativeX / sliderBar.AbsoluteSize.X
+                sliderFill.Size = UDim2.new(scale, 0, 1, 0)
+                sliderButton.Position = UDim2.new(scale, 0, 0.5, -10)
+                local value = min + (max - min) * scale
+                onChange(value)
+            end
+        end)
+
+        return sliderFrame
+    end
+
+    local renderLabel = Instance.new("TextLabel")
+    renderLabel.Size = UDim2.new(0, 250, 0, 20)
+    renderLabel.Position = UDim2.new(0, 10, 0, yPos - 20)
+    renderLabel.BackgroundTransparency = 1
+    renderLabel.Text = "Renderização ESP"
+    renderLabel.Font = Enum.Font.GothamSemibold
+    renderLabel.TextSize = 18
+    renderLabel.TextColor3 = Color3.fromRGB(220, 220, 255)
+    renderLabel.TextXAlignment = Enum.TextXAlignment.Left
+    renderLabel.Parent = contentPanel
+
+    createSlider(contentPanel, UDim2.new(0, 10, 0, yPos), 0, 1, espRenderOpacity, function(value)
+        espRenderOpacity = value
+        print("Renderização ESP ajustada para:", espRenderOpacity)
+        -- Atualize a opacidade dos desenhos do ESP conforme espRenderOpacity
+    end)
+endlocal function showAimbotSettings()
+    clearContent()
+    local title = Instance.new("TextLabel")
+    title.Size = UDim2.new(1, -20, 0, 40)
+    title.BackgroundTransparency = 1
+    title.Text = "Configurações Aimbot"
+    title.Font = Enum.Font.GothamBold
+    title.TextSize = 28
+    title.TextColor3 = Color3.fromRGB(200, 220, 255)
+    title.TextXAlignment = Enum.TextXAlignment.Left
+    title.Parent = contentPanel
+
+    local yPos = 60
+
+    -- Toggle Aimlock
+    createCheckbox(contentPanel, UDim2.new(0, 10, 0, yPos), "Aimlock", aimlockEnabled, function(state)
+        aimlockEnabled = state
+        print("Aimlock:", state)
+    end)
+    yPos = yPos + 40
+
+    -- Toggle Smooth Aim
+    createCheckbox(contentPanel, UDim2.new(0, 10, 0, yPos), "Smooth Aim", smoothAimEnabled, function(state)
+        smoothAimEnabled = state
+        print("Smooth Aim:", state)
+    end)
+    yPos = yPos + 40
+
+    -- Toggle Triggerbot
+    createCheckbox(contentPanel, UDim2.new(0, 10, 0, yPos), "Triggerbot", triggerbotEnabled, function(state)
+        triggerbotEnabled = state
+        print("Triggerbot:", state)
+    end)
+    yPos = yPos + 40
+
+    -- Toggle FOV
+    createCheckbox(contentPanel, UDim2.new(0, 10, 0, yPos), "FOV", fovEnabled, function(state)
+        fovEnabled = state
+        fovCircle.Visible = state
+        print("FOV:", state)
+    end)
+    yPos = yPos + 50
+
+    -- Slider para alcance do FOV
+    local renderLabel = Instance.new("TextLabel")
+    renderLabel.Size = UDim2.new(0, 250, 0, 20)
+    renderLabel.Position = UDim2.new(0, 10, 0, yPos - 20)
+    renderLabel.BackgroundTransparency = 1
+    renderLabel.Text = "Alcance do FOV"
+    renderLabel.Font = Enum.Font.GothamSemibold
+    renderLabel.TextSize = 18
+    renderLabel.TextColor3 = Color3.fromRGB(220, 220, 255)
+    renderLabel.TextXAlignment = Enum.TextXAlignment.Left
+    renderLabel.Parent = contentPanel
+
+    createSlider(contentPanel, UDim2.new(0, 10, 0, yPos), 50, 300, fovRadius, function(value)
+        fovRadius = value
+        fovCircle.Radius = fovRadius
+        print("FOV Radius:", fovRadius)
+    end)
+endlocal Drawing = Drawing
+local fovCircle = Drawing.new("Circle")
+fovCircle.Visible = false
+fovCircle.Radius = fovRadius
+fovCircle.Color = Color3.fromRGB(100, 150, 255)
+fovCircle.Thickness = 2
+fovCircle.Filled = false
+
+RunService.RenderStepped:Connect(function()
+    if fovEnabled then
+        local viewportSize = camera.ViewportSize
+        fovCircle.Position = Vector2.new(viewportSize.X / 2, viewportSize.Y / 2)
+        fovCircle.Visible = true
+    else
+        fovCircle.Visible = false
+    end
+end)-- Inicialmente mostrar configurações ESP
+showESPSettings()
+
+-- Eventos dos botões da barra lateral
+espButton.MouseButton1Click:Connect(function()
+    showESPSettings()
+end)
+
+aimbotButton.MouseButton1Click:Connect(function()
+    showAimbotSettings()
+end)
