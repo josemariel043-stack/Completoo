@@ -3,7 +3,7 @@ local RunService = game:GetService("RunService")
 local localPlayer = Players.LocalPlayer
 local camera = workspace.CurrentCamera
 
--- Variáveis globais para controle
+-- Variáveis globais para controle 
 local espEnabled = false
 local espSkeletonEnabled = false
 local espNameEnabled = false
